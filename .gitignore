@@ -1,29 +1,90 @@
 # ==============================================================================
-# GoDOCXEDIT Public Release & AI Interface Repository (/dist/.gitignore)
+# GoDOCXEDIT — Git Ignore Rules
+# Ensures only clean GoDOCXEDIT core source, scripts, manuals, and project
+# engineering documentation are tracked on GitHub.
 # ==============================================================================
-# Compiled executables (.exe), live .docx manuals, and release checksum manifests
-# are distributed via GitHub Releases (never committed into the public Git tree).
 
-# --- GitHub Release Assets (stay in /dist for Release upload, never in Git) ---
-*.exe
-*.docx
-SHA256SUMS.txt
-
-# --- Temp, Cache, Environment & OS Metadata ---
-*.tmp
-*.log
-*.bak
-*.orig
-__pycache__/
-*.py[cod]
+# --- Python Environments, Bytecode & Test Caches ---
 .venv/
 venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- PyInstaller Build Artifacts & Release Output (/dist) ---
+build/
+/dist/
+dist/
+*.spec
+*.exe
+
+# --- Node.js & Frontend Build Artifacts ---
+frontend/node_modules/
+frontend/dist/
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Secrets, Credentials & Environment Configuration ---
 .env
 .env.*
 *.key
 *.pem
+*.p12
+*.pfx
+*.crt
+*.secret
+secrets.*
+credentials*.json
+*service_account*.json
+
+# --- GoDOCXEDIT Runtime State, Preferences & Temp Files ---
+.godocxedit/
+preferences.json
+recent_files.json
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+
+# --- Personal / Scratch Documents & Office Lock Files ---
+# Prevent accidental commits of personal test documents or MS Word lock files
+~$*.docx
+~$*.doc
+~$*.odt
+~$*.rtf
+*.local.docx
+docs/Scratch/*.docx
+docs/Scratch/*.doc
+docs/Scratch/*.odt
+docs/Scratch/*.rtf
+docs/Scratch/*.pdf
+docs/Scratch/*.txt
+
+# --- OS & IDE Metadata ---
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 desktop.ini
 .vscode/
 .idea/
+*.sublime-workspace
+*.code-workspace

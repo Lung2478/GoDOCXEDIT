@@ -30,9 +30,8 @@ respective licenses.
 5. PyInstaller (Bootloader Runtime)
    License: GPL-2.0-or-later WITH Bootloader-exception
    Website: https://pyinstaller.org/
-   Note: PyInstaller's special bootloader exception explicitly permits using
-   PyInstaller to build and distribute proprietary, closed-source executables
-   under any license terms.
+   Note: PyInstaller's special bootloader exception permits using PyInstaller
+   to package and distribute executables under Apache-2.0 and other licenses.
 
 6. pythonnet / clr_loader (Windows WebView2 runtime bridge)
    License: MIT License

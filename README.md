@@ -1,83 +1,112 @@
-# GoDOCXEDIT
+# GoDOCXEDIT — 離線商務文件編輯器與 AI 批次轉換引擎 (Offline Word & Google Docs Compatible Document Editor)
 
-**Microsoft Word & Google Docs 雙向交集相容之離線商務文件編輯器 ＋ AI 批次自動化引擎**  
-*Mutually Compatible Offline Desktop Word Processor & Headless AI Automation Engine for Microsoft Word & Google Docs*
+> **語言導覽 / Language**：[繁體中文介紹](#一核心特色與下載) | [English Overview](#english-overview) | [快速入門手冊 (繁體中文)](./Quick_Start_Manual_zh-TW.md) | [Quick Start (English)](./Quick_Start_Manual_en.md) | [AI 自動化與內建 MCP (AI Interface)](./interfaces/AI_INTERFACE.md) | [從原始碼建置](#三從原始碼建置與測試-build-from-source) | [授權條款 (Apache-2.0)](./LICENSE)
 
----
-
-## 1. 產品定位與核心特色 (Overview & Key Features)
-
-**GoDOCXEDIT** 隸屬於 **GoXEDIT** 離線桌面生產力家族，是一款開箱即用的 Windows 單一離線執行檔（`GoDOCXEDIT.exe`）。本軟體鎖定 **Microsoft Word** 與 **Google Docs** 兩大平台的 **雙平台交集**，確保編修或轉換完成的 `.docx` 文件在桌面版 Word 與雲端 Google Docs 之間來回開啟時，字型、版面、表格、目錄、浮水印與向量流程圖皆不跑版、不跳字。
-
-- **15 款雙平台交集安全字型 ＋ 中英雙語系自動切分**：完整支援 3 款繁體中文字型（微軟正黑體、新細明體、標楷體）與 12 款跨平台西文字型，底層自動寫入四重字型槽位綁定，徹底消除中英混排字型跳號。
-- **完整多格式雙向互通**：預設儲存為 `.docx`；支援開啟／匯入與另存／匯出 `.docx`、`.odt`、`.rtf`、`.html`、`.md`、`.txt`，並支援 1:1 預覽列印與 `.pdf` 匯出。
-- **專業商務文件引擎**：支援 7 種國際標準紙張（`A3`~`A5`、`B4`~`B5`、`Letter`、`Legal`）、同份文件多節直橫混排、雙軌目錄（保留原始頁碼或動態掃描）、複雜跨欄跨列合併與巢狀表格、文字／圖片浮水印、嵌入式向量繪圖畫布（14 款幾何圖形 ＋ 4 種磁吸連結線／箭頭）。
-- **專為 AI 代理打造的 Headless CLI ＋ MCP Server ＋ Agent Skill**：同一支 `GoDOCXEDIT.exe` 內建無頭指令列介面，可由 AI 模型一行指令安全盤點（`audit`）並批次重製（`batch`）企業既有舊 Office 文件，內建絕不覆寫原檔安全防呆與結構化 JSON 報告。
+**GoDOCXEDIT** 是 **GoXEDIT** 離線生產力工具家族旗下的開源單一執行檔商務文件編輯器，採 **Python PyWebView (Edge WebView2) + React 19 + TypeScript + Vite** 打造。本軟體嚴格鎖定 **Microsoft Word 與 Google Docs 的雙平台交集**，確保編修或重製完成的 `.docx` 文件於雙平台來回開啟皆維持字型、版面、表格、目錄、浮水印與向量繪圖一致。**免安裝、100% 離線運作、零雲端遙測**，並在單一執行檔內直接內建 **無頭命令列接口（Headless CLI）** 與 **零依賴 `stdio` MCP Server（`GoDOCXEDIT.exe mcp`）**，讓個人、團隊與 AI 代理免裝 Python 即可安全盤點與批次轉換 Office 文件。
 
 ---
 
-## 2. 下載與完整性驗證 (Download & SHA-256 Verification)
+## 一、 核心特色與下載
 
-請前往本倉庫之 **[GitHub Releases (Latest)](https://github.com/Lung2478/GoDOCXEDIT/releases/latest)** 下載最新發行包：
+### 直接下載執行檔（Windows 10 / 11）
+* 前往本倉庫 **[Releases 頁面](https://github.com/Lung2478/GoDOCXEDIT/releases/latest)** 下載最新版 **`GoDOCXEDIT.exe`**（免安裝單一執行檔，雙擊即用）。
+* 發行包隨附 `Quick_Start_Manual_zh-TW.docx`、`Quick_Start_Manual_en.docx`、`Quick_Start_Manual_zh-TW.md`、`Quick_Start_Manual_en.md`、`LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.txt`、`interfaces/`（AI 規格書、Skill、MCP 設定與範例腳本）與 `SHA256SUMS.txt` 校驗檔。
 
-- `GoDOCXEDIT.exe`：Windows 離線單一執行檔（免安裝、免網路、支援 GUI 編輯與 Headless CLI）
-- `Quick_Start_Manual_zh-TW.docx`：正體中文詳盡快速入門活體手冊（亦提供線上版 [`docs/Quick_Start_Manual_zh-TW.md`](./docs/Quick_Start_Manual_zh-TW.md)）
-- `Quick_Start_Manual_en.docx`：English Comprehensive Quick Start Manual (also online at [`docs/Quick_Start_Manual_en.md`](./docs/Quick_Start_Manual_en.md))
-- `SHA256SUMS.txt`：發佈檔案之 SHA-256 雜湊校驗碼
+### 核心亮點
+1. **15 款雙平台交集安全字型 ＋ 中英雙語系自動切分**：
+   * 內建 3 款繁體中文字型（`Microsoft JhengHei` 微軟正黑體、`PMingLiU` 新細明體、`DFKai-SB` 標楷體）與 12 款跨平台西文字型（`Calibri`、`Arial`、`Arial Black`、`Verdana`、`Tahoma`、`Trebuchet MS`、`Impact`、`Times New Roman`、`Georgia`、`Cambria`、`Garamond`、`Courier New`）。
+   * 中英混排自動依語系切分文字區段並寫入完整四重字型槽位綁定，徹底消除 Word 與 Google Docs 間的字型跳號。
+2. **七大格式雙向互通與 1:1 實體紙張排版**：
+   * 預設儲存標準 `.docx`；支援開啟／匯入與另存／匯出 `.docx`、`.odt`、`.rtf`、`.html`、`.md`、`.txt`，以及 `Ctrl + P` 1:1 零誤差預覽列印與 `.pdf` 匯出。
+   * 支援整頁模式（`A3`~`A5`、`B4`~`B5`、`Letter`、`Legal`）與無分頁模式（`Pageless`）切換、同檔多節獨立直向／橫向混排、1~3 欄版面、頁首頁尾與首頁不同、萬段長文視窗虛擬化與跨頁自動續接。
+3. **吸頂互動式水平尺規與高階商務元件**：
+   * 內建吸頂公分（`cm`）互動水平尺規：支援拖曳左右頁邊界、Google Docs 風格醒目藍四向段落縮排（首行／左縮排／凸排／右縮排，支援 `Ctrl + A` 全選批次套用）、表格相鄰欄寬互補拖曳、`0.25 cm` 格點吸附／`Alt` 自由微調與貫穿紙張垂直虛線對齊線。
+   * 完整支援原生互動目錄（保留原頁碼超連結或動態大綱）、跨欄跨列合併與巢狀表格、文字／圖片浮水印、單格底色提示框、300 DPI `.png` 圖片正規化，以及 14 款幾何圖形 ＋ 4 種磁吸連結線／箭頭之嵌入式向量繪圖畫布。
+4. **AI-Ready 單檔內建 MCP 與無頭 CLI（全面防覆寫原檔）**：
+   * **內建 MCP (`GoDOCXEDIT.exe mcp`)**：免裝 Python，直接於 Antigravity / Claude Desktop / Cursor 掛載 4 個工具（`godocxedit_info`、`godocxedit_audit`、`godocxedit_convert`、`godocxedit_batch`）。
+   * **統一 Headless CLI**：直接呼叫 `info` / `audit` / `convert` / `batch`，強制要求獨立 `--output` 嚴禁覆寫原檔（`NON_OVERWRITE_VIOLATION`，退出碼 `2`），自動略過 `~$*` 與 `*.tmp` 並輸出標準 UTF-8 JSON。
 
-下載完成後，企業 IT 或個人使用者可於 PowerShell 驗證執行檔完整性：
+---
+
+## 二、 給 AI 模型與自動化工作流的官方入口 (`interfaces/`)
+
+* **完整 CLI 與 MCP 技術規格書**：[`interfaces/AI_INTERFACE.md`](./interfaces/AI_INTERFACE.md)
+* **AI 代理人標準技能檔（Skill）**：[`interfaces/skills/godocxedit-operator/SKILL.md`](./interfaces/skills/godocxedit-operator/SKILL.md)
+* **零 Python 單檔 MCP 掛載設定範例**：[`interfaces/mcp/mcp_config_example.json`](./interfaces/mcp/mcp_config_example.json)
+* **安全批次重製範例腳本**：[`interfaces/examples/batch_rebuild.ps1`](./interfaces/examples/batch_rebuild.ps1) | [`interfaces/examples/batch_rebuild.py`](./interfaces/examples/batch_rebuild.py)
 
 ```powershell
-Get-FileHash .\GoDOCXEDIT.exe -Algorithm SHA256
-# 比對輸出值是否與 Releases 中的 SHA256SUMS.txt 完全一致
+# 1. 查詢版本、授權、支援格式與 15 款安全字型
+Start-Process -FilePath .\GoDOCXEDIT.exe -ArgumentList 'info','--json','--report','.\info.json' -Wait -PassThru
+Get-Content -Encoding UTF8 .\info.json
+
+# 2. 唯讀盤點資料夾相容性風險（不改動任何檔案）
+Start-Process -FilePath .\GoDOCXEDIT.exe -ArgumentList 'audit','.\legacy_docs','--json','--report','.\audit.json' -Wait -PassThru
+
+# 3. 一站式安全批次重製至獨立輸出目錄（絕不覆寫原檔）
+Start-Process -FilePath .\GoDOCXEDIT.exe -ArgumentList 'batch','.\legacy_docs','--output','.\rebuilt_clean','--cjk-font','Microsoft JhengHei','--latin-font','Calibri','--json','--report','.\batch.json' -Wait -PassThru
 ```
 
 ---
 
-## 3. 讓 AI 自動操作 GoDOCXEDIT（批次重製企業舊檔）(AI Automation & Headless CLI)
+## 三、 從原始碼建置與測試 (Build from Source)
 
-GoDOCXEDIT 提供完整、零依賴且採 **MIT 授權** 的公開 AI 操作介面套件（位於 [`interfaces/`](./interfaces/)），支援主流 AI 代理（Antigravity、Claude、Codex、Cursor 等）安全操作 `GoDOCXEDIT.exe`：
+### 環境需求
+* **Windows 10 / 11**（內建 Edge WebView2 Runtime）
+* **Node.js 20+**（建議 22+）
+* **Python 3.12+**
+
+### 建置、測試與單檔打包指令
 
 ```powershell
-# 1. 唯讀盤點舊檔資料夾相容性風險（不改動任何檔案）
-.\GoDOCXEDIT.exe audit .\legacy_office_docs --json --report .\audit_report.json
+# 1. 安裝前端相依套件並編譯離線靜態包 (frontend/dist)
+npm ci --prefix .\frontend
+npm run build --prefix .\frontend
 
-# 2. 一行指令批次重製為 Word & Google Docs 交集相容 .docx（輸出至獨立目錄，絕不覆寫原檔）
-.\GoDOCXEDIT.exe batch .\legacy_office_docs --output .\compatible_docs --cjk-font "Microsoft JhengHei" --latin-font "Calibri" --json --report .\batch_report.json
+# 2. 建立 Python 虛擬環境並安裝相依套件
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 3. 執行自動化驗證測試套件（含 CLI 防覆寫與內建 MCP stdio 聯測）
+.\.venv\Scripts\python.exe .\_scripts_and_tool\Testing_and_Debugging\test_suite.py
+
+# 4. 直接從原始碼啟動開發視窗
+.\.venv\Scripts\python.exe .\backend_shell\main.py
+
+# 5. 打包單一執行檔與發行隨附檔至 dist/GoDOCXEDIT.exe
+.\.venv\Scripts\python.exe .\_scripts_and_tool\Build_and_Packaging\build_exe.py
 ```
 
-**官方 AI 操作介面資源導覽**：
-- **CLI 完整指令與 JSON Schema 規格**：[`docs/AI_CLI_REFERENCE.md`](./docs/AI_CLI_REFERENCE.md)
-- **AI Agent 標準操作技能檔（Skill）**：[`interfaces/skills/godocxedit-operator/SKILL.md`](./interfaces/skills/godocxedit-operator/SKILL.md)
-- **零依賴 Python MCP Server（stdio）**：[`interfaces/mcp/godocxedit_mcp.py`](./interfaces/mcp/godocxedit_mcp.py)（安裝教學見 [`interfaces/mcp/README.md`](./interfaces/mcp/README.md)）
-- **PowerShell / Python 批次腳本範例**：[`interfaces/examples/`](./interfaces/examples/)
+### 專案目錄結構
+* `backend_shell/`：Python PyWebView 桌面殼層（`main.py`、`api.py`）、OpenXML 雙向轉換引擎（`docx_engine.py`、`openxml_compat.py`、`manual_builder.py`）、統一無頭 CLI（`cli_runner.py`）、內建 `stdio` MCP Server（`mcp_server.py`）與品牌圖示。
+* `frontend/`：React 19 + TypeScript + Vite 前端多頁紙張編輯器、吸頂互動水平尺規與嵌入式向量繪圖核心。
+* `interfaces/`：統一 AI 介面套件（`AI_INTERFACE.md`、`mcp/mcp_config_example.json`、`skills/godocxedit-operator/SKILL.md`、`examples/`）。
+* `_scripts_and_tool/`：單檔打包（`build_exe.py`）、圖示生成（`icon_gen.py`）與自動化測試套件（`test_suite.py`）。
 
 ---
 
-## 4. 授權條款與商業授權 (Licensing & Commercial Inquiries)
+## 四、 授權條款 (License)
 
-本倉庫採用 **雙層授權架構**：
-
-1. **GoDOCXEDIT 軟體執行檔本體 (`GoDOCXEDIT.exe`)**：依免費軟體終端使用者授權協議（Freeware EULA）發佈，詳見英文正式版 [`LICENSE`](./LICENSE) 與正體中文版 [`LICENSE.zh-TW.md`](./LICENSE.zh-TW.md)。
-   - **個人與企業內部使用完全免費**（包含企業內部由 AI 代理批次重製自家舊 Office 檔案）。
-   - 未經書面商業授權，禁止再散布轉售、白牌換名、對外提供商業 SaaS／轉檔代工服務或逆向反編譯。
-2. **公開 AI 操作介面與呼叫範例 (`interfaces/` 目錄)**：另行依 **MIT License** 釋出（詳見 [`LICENSE-INTERFACES`](./LICENSE-INTERFACES)），方便開發者與企業 IT 自由整合至各類 AI 工作流；該 MIT 授權不及於軟體執行檔本體。
-3. **第三方開源元件宣告**：詳見 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
-
-> **商業授權宣告 (Commercial Licensing Notice)**  
-> 本免費授權涵蓋標準版之個人與企業內部使用。若貴公司需要 OEM 內嵌整合、專屬客製開發、企業級大量舊檔重製顧問、或專屬技術支援與 SLA，請聯繫 GoXEDIT 官方取得商業授權。  
-> *This free license covers personal and internal enterprise use of the Standard Edition. If your organization requires OEM embedded integration, dedicated custom development, enterprise-scale legacy document rebuilding consulting, or dedicated technical support and SLA, please contact GoXEDIT Official for a Commercial License.*
-
-**官方商業授權聯繫管道**：
-- GoXEDIT 官方網站聯絡表單
-- 本倉庫 **[GitHub Issues（商用洽詢表單）](https://github.com/Lung2478/GoDOCXEDIT/issues/new?template=commercial_inquiry.md)**（標籤：`commercial-inquiry`）
+本專案採用 **[Apache License 2.0](./LICENSE)** 開源授權釋出，詳細版權與商標聲明見 [`NOTICE`](./NOTICE)，內嵌之第三方開源元件致謝清單見 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
 
 ---
 
-## 5. 免責聲明與備份提醒 (Disclaimer & Backup Warning)
+## English Overview
 
-本軟體係「依現狀」免費提供，不附帶任何明示或默示擔保。在對重要個人或企業檔案執行任何正規化或 AI 自動化批次轉換作業前，**請務必先行保留所有原始檔案之獨立完整備份**；因 Microsoft Word 與 Google Docs 各自存在超出雙平台交集之專屬排版特性，轉換完成之文件於正式對外發佈或歸檔前應由人工抽檢確認。完整免責條款請參閱 [`LICENSE`](./LICENSE) 與 [`LICENSE.zh-TW.md`](./LICENSE.zh-TW.md)。
+**GoDOCXEDIT** is an open-source, portable, single-file, **offline** business document editor built with **Python PyWebView (Edge WebView2) + React 19 + TypeScript + Vite**. Strictly designed around the **Microsoft Word and Google Docs mutual intersection**, it guarantees consistent typography, multi-section portrait/landscape layouts, complex merged tables, native TOCs, watermarks, interactive horizontal ruler indents, and vector drawings across both platforms — while embedding both a **Headless CLI** (with strict non-overwrite `--output` guardrails) and a **built-in zero-dependency `stdio` MCP Server (`GoDOCXEDIT.exe mcp`)** directly inside the single executable.
 
----
+* **Download Latest Portable Executable**: [GitHub Releases](https://github.com/Lung2478/GoDOCXEDIT/releases/latest)
+* **Quick Start Manuals**: [Traditional Chinese](./Quick_Start_Manual_zh-TW.md) | [English](./Quick_Start_Manual_en.md)
+* **AI Automation Interface, Skill & Built-in MCP Config**: [`interfaces/AI_INTERFACE.md`](./interfaces/AI_INTERFACE.md) | [`interfaces/skills/godocxedit-operator/SKILL.md`](./interfaces/skills/godocxedit-operator/SKILL.md) | [`interfaces/mcp/mcp_config_example.json`](./interfaces/mcp/mcp_config_example.json)
+* **License**: [Apache License 2.0](./LICENSE) | [`NOTICE`](./NOTICE) | [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)
 
-Copyright (c) 2026 GoXEDIT Project (Lung2478). All Rights Reserved.
+### Quick Build & Test (Windows)
+
+```powershell
+npm ci --prefix .\frontend
+npm run build --prefix .\frontend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\_scripts_and_tool\Testing_and_Debugging\test_suite.py
+.\.venv\Scripts\python.exe .\_scripts_and_tool\Build_and_Packaging\build_exe.py
+```
