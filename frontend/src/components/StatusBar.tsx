@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -24,6 +24,11 @@ interface StatusBarProps {
   onOpenCompatInspector: () => void;
 }
 
+const supportsAnchorPositioning = (): boolean =>
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  CSS.supports('position-area', 'block-start');
+
 export const StatusBar: React.FC<StatusBarProps> = ({
   lang,
   doc,
@@ -37,8 +42,34 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   onOpenCompatInspector,
 }) => {
   const [showZoomMenu, setShowZoomMenu] = useState(false);
-  const stats = computeDocumentStats(doc);
+  const zoomTriggerRef = useRef<HTMLButtonElement>(null);
+  const zoomPopoverRef = useRef<HTMLDivElement>(null);
+  const stats = useMemo(() => computeDocumentStats(doc), [doc]);
   const { pageSetup, notices } = doc;
+
+  const closeZoomPopover = () => {
+    const el = zoomPopoverRef.current;
+    if (el && el.matches(':popover-open')) {
+      el.hidePopover();
+    }
+  };
+
+  const handleZoomPopoverToggle = (e: React.ToggleEvent<HTMLDivElement>) => {
+    const nextState = (e.nativeEvent as Event & { newState?: string }).newState;
+    const isOpen = nextState === 'open';
+    setShowZoomMenu(isOpen);
+
+    if (isOpen && !supportsAnchorPositioning() && zoomTriggerRef.current && zoomPopoverRef.current) {
+      const rect = zoomTriggerRef.current.getBoundingClientRect();
+      const pop = zoomPopoverRef.current;
+      const popW = pop.offsetWidth || 72;
+      const popH = pop.offsetHeight || 220;
+      const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+      const top = Math.max(8, rect.top - popH - 6);
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+  };
 
   return (
     <footer className="bottom-status-bar">
@@ -47,6 +78,11 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           type="button"
           className={`status-compat-pill ${notices.length > 0 ? 'has-notices' : 'clean'}`}
           onClick={onOpenCompatInspector}
+          aria-label={
+            lang === 'zh'
+              ? '開啟雙平台相容性診斷面板'
+              : 'Open Word and Google Docs Compatibility Diagnostics'
+          }
           title={
             lang === 'zh'
               ? '點擊檢視 Microsoft Word ∩ Google Docs 相容性診斷面板'
@@ -112,6 +148,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           className={`status-ruler-toggle-btn ${
             showRuler && pageSetup.viewMode === 'paged' ? 'active' : ''
           }`}
+          aria-pressed={showRuler && pageSetup.viewMode === 'paged'}
           onClick={onToggleRuler}
           disabled={pageSetup.viewMode !== 'paged'}
           title={
@@ -138,6 +175,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           type="button"
           className="zoom-step-btn"
           onClick={() => onZoomChange(Math.max(25, zoom - 10))}
+          aria-label={lang === 'zh' ? '縮小畫布 (-10%)' : 'Zoom Out (-10%)'}
           title={lang === 'zh' ? '縮小畫布 (-10%)' : 'Zoom Out (-10%)'}
         >
           <Minus size={13} />
@@ -146,6 +184,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <input
           type="range"
           className="zoom-slider"
+          aria-label={lang === 'zh' ? '畫布縮放比例' : 'Canvas Zoom Level'}
           min={25}
           max={200}
           step={5}
@@ -158,6 +197,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           type="button"
           className="zoom-step-btn"
           onClick={() => onZoomChange(Math.min(200, zoom + 10))}
+          aria-label={lang === 'zh' ? '放大畫布 (+10%)' : 'Zoom In (+10%)'}
           title={lang === 'zh' ? '放大畫布 (+10%)' : 'Zoom In (+10%)'}
         >
           <Plus size={13} />
@@ -165,35 +205,51 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 
         <div className="zoom-pct-anchor">
           <button
+            ref={zoomTriggerRef}
             type="button"
-            className="zoom-pct-btn"
-            onClick={() => setShowZoomMenu((prev) => !prev)}
+            className="zoom-pct-btn anchor-status-zoom"
+            popoverTarget="status-popover-zoom"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={showZoomMenu}
+            aria-controls="status-popover-zoom"
+            aria-label={lang === 'zh' ? `畫布縮放比例 ${zoom}%，開啟預設比例選單` : `Canvas zoom ${zoom}%, open presets`}
+            onMouseDown={(e) => e.preventDefault()}
           >
             {zoom}%
           </button>
-          {showZoomMenu && (
-            <div className="zoom-preset-popover">
-              {[50, 75, 90, 100, 125, 150, 175, 200].map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  className={`zoom-preset-item ${zoom === pct ? 'active' : ''}`}
-                  onClick={() => {
-                    onZoomChange(pct);
-                    setShowZoomMenu(false);
-                  }}
-                >
-                  {pct}%
-                </button>
-              ))}
-            </div>
-          )}
+          <div
+            ref={zoomPopoverRef}
+            id="status-popover-zoom"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '縮放比例預設值' : 'Zoom Presets'}
+            className="zoom-preset-popover"
+            onToggle={handleZoomPopoverToggle}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {[50, 75, 90, 100, 125, 150, 175, 200].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                role="menuitem"
+                className={`zoom-preset-item ${zoom === pct ? 'active' : ''}`}
+                onClick={() => {
+                  onZoomChange(pct);
+                  closeZoomPopover();
+                }}
+              >
+                {pct}%
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
           type="button"
           className="zoom-fit-btn"
           onClick={() => onZoomChange(100)}
+          aria-label={lang === 'zh' ? '重設為 100% (Ctrl+0)' : 'Reset to 100% (Ctrl+0)'}
           title={lang === 'zh' ? '重設為 100% (Ctrl+0)' : 'Reset to 100% (Ctrl+0)'}
         >
           <Maximize2 size={12} />

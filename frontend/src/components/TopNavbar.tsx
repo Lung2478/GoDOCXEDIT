@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   PanelLeft,
   PanelRight,
@@ -154,6 +154,22 @@ interface TopNavbarProps {
   onUpdatePageSetup: (patch: Partial<PageSetup>) => void;
 }
 
+type NavMenuName =
+  | 'file'
+  | 'color'
+  | 'highlight'
+  | 'table'
+  | 'callout'
+  | 'shapes'
+  | 'connectors'
+  | 'symbol'
+  | 'watermark';
+
+const supportsNavAnchorPositioning = (): boolean =>
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  CSS.supports('position-area', 'block-end');
+
 export const TopNavbar: React.FC<TopNavbarProps> = ({
   lang,
   theme,
@@ -223,26 +239,56 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onOpenWatermarkInspector,
   onUpdatePageSetup,
 }) => {
-  const [openMenu, setOpenMenu] = useState<
-    null | 'file' | 'color' | 'highlight' | 'table' | 'callout' | 'shapes' | 'connectors' | 'symbol' | 'watermark'
-  >(null);
+  const [openMenu, setOpenMenu] = useState<NavMenuName | null>(null);
   const currentWatermark = pageSetup.watermark || createDefaultWatermarkConfig();
   const [hoverTable, setHoverTable] = useState<{ r: number; c: number }>({ r: 3, c: 3 });
   const navRef = useRef<HTMLElement>(null);
+  const popoverRefs = useRef<Partial<Record<NavMenuName, HTMLDivElement | null>>>({});
+  const triggerRefs = useRef<Partial<Record<NavMenuName, HTMLButtonElement | null>>>({});
 
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
+  const closeMenu = (name?: NavMenuName) => {
+    const target = name || openMenu;
+    if (target) {
+      const el = popoverRefs.current[target];
+      if (el && el.matches(':popover-open')) {
+        el.hidePopover();
+      }
+    } else {
+      (Object.values(popoverRefs.current) as Array<HTMLDivElement | null>).forEach((el) => {
+        if (el && el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+      });
+    }
+    setOpenMenu(null);
+  };
+
+  const handlePopoverToggle =
+    (name: NavMenuName) => (e: React.ToggleEvent<HTMLDivElement>) => {
+      const nextState = (e.nativeEvent as Event & { newState?: string }).newState;
+      const isOpen = nextState === 'open';
+      if (isOpen) {
+        setOpenMenu(name);
+        if (!supportsNavAnchorPositioning()) {
+          const trigger = triggerRefs.current[name];
+          const panel = popoverRefs.current[name];
+          if (trigger && panel) {
+            const rect = trigger.getBoundingClientRect();
+            const panelW = panel.offsetWidth || 260;
+            const panelH = panel.offsetHeight || 260;
+            const left = Math.max(8, Math.min(window.innerWidth - panelW - 8, rect.left));
+            const top =
+              rect.bottom + 6 + panelH <= window.innerHeight - 8
+                ? rect.bottom + 6
+                : Math.max(8, rect.top - panelH - 6);
+            panel.style.left = `${Math.round(left)}px`;
+            panel.style.top = `${Math.round(top)}px`;
+          }
+        }
+      } else {
+        setOpenMenu((prev) => (prev === name ? null : prev));
       }
     };
-    window.addEventListener('mousedown', handleOutside);
-    return () => window.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  const toggleMenu = (name: typeof openMenu) => {
-    setOpenMenu((prev) => (prev === name ? null : name));
-  };
 
   return (
     <header
@@ -287,6 +333,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <button
             type="button"
             className={`tool-btn ${sidebarOpen ? 'active' : ''}`}
+            aria-pressed={sidebarOpen}
+            aria-label={lang === 'zh' ? '切換左側導覽欄' : 'Toggle Left Sidebar'}
             onClick={onToggleSidebar}
             title={lang === 'zh' ? '切換左側導覽欄' : 'Toggle Left Sidebar'}
           >
@@ -298,22 +346,40 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* File Dropdown Menu */}
           <div className="dropdown-anchor">
             <button
+              ref={(el) => {
+                triggerRefs.current.file = el;
+              }}
               type="button"
-              className={`file-menu-trigger ${openMenu === 'file' ? 'active' : ''}`}
-              onClick={() => toggleMenu('file')}
+              className={`file-menu-trigger anchor-nav-file ${openMenu === 'file' ? 'active' : ''}`}
+              popoverTarget="nav-popover-file"
+              popoverTargetAction="toggle"
+              aria-haspopup="menu"
+              aria-expanded={openMenu === 'file'}
+              aria-controls="nav-popover-file"
             >
               <FolderOpen size={15} />
               <span>{lang === 'zh' ? '檔案' : 'File'}</span>
               <ChevronDown size={13} />
             </button>
 
-            {openMenu === 'file' && (
-              <div className="dropdown-panel file-dropdown-panel">
+            <div
+              ref={(el) => {
+                popoverRefs.current.file = el;
+              }}
+              id="nav-popover-file"
+              popover="auto"
+              role="menu"
+              aria-label={lang === 'zh' ? '檔案選單' : 'File Menu'}
+              className="dropdown-panel file-dropdown-panel popover-nav-file"
+              onToggle={handlePopoverToggle('file')}
+              onMouseDown={(e) => e.preventDefault()}
+            >
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onNewDoc();
                   }}
                 >
@@ -323,9 +389,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onOpenFile();
                   }}
                 >
@@ -339,9 +406,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onOpenFolder();
                   }}
                 >
@@ -350,9 +418,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onOpenQuickStartManual();
                   }}
                 >
@@ -364,13 +433,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   </span>
                 </button>
 
-                <div className="dropdown-sep" />
+                <div className="dropdown-sep" role="separator" />
 
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onSave();
                   }}
                 >
@@ -380,9 +450,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onSaveAs('docx');
                   }}
                 >
@@ -391,7 +462,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <kbd>Ctrl+Shift+S</kbd>
                 </button>
 
-                <div className="dropdown-sep" />
+                <div className="dropdown-sep" role="separator" />
                 <div className="dropdown-section-label">
                   {lang === 'zh'
                     ? '雙平台相容匯出 (Word ∩ Google Docs Export)'
@@ -400,9 +471,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('pdf');
                   }}
                 >
@@ -412,9 +484,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('odt');
                   }}
                 >
@@ -423,9 +496,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('rtf');
                   }}
                 >
@@ -434,9 +508,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('html');
                   }}
                 >
@@ -445,9 +520,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('md');
                   }}
                 >
@@ -456,22 +532,23 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('file');
                     onExport('txt');
                   }}
                 >
                   <FileDown size={15} />
                   <span>{lang === 'zh' ? '匯出為純文字 (.txt)' : 'Export as Plain Text (.txt)'}</span>
                 </button>
-              </div>
-            )}
+            </div>
           </div>
 
           <button
             type="button"
             className="tool-btn"
+            aria-label={lang === 'zh' ? '快速儲存 (Ctrl+S)' : 'Quick Save (Ctrl+S)'}
             onClick={onSave}
             title={lang === 'zh' ? '快速儲存 (Ctrl+S)' : 'Quick Save (Ctrl+S)'}
           >
@@ -485,6 +562,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             type="button"
             className="tool-btn"
             disabled={!canUndo}
+            aria-label={lang === 'zh' ? '復原 (Ctrl+Z)' : 'Undo (Ctrl+Z)'}
             onClick={onUndo}
             title={lang === 'zh' ? '復原 (Ctrl+Z)' : 'Undo (Ctrl+Z)'}
           >
@@ -494,6 +572,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             type="button"
             className="tool-btn"
             disabled={!canRedo}
+            aria-label={lang === 'zh' ? '重做 (Ctrl+Y)' : 'Redo (Ctrl+Y)'}
             onClick={onRedo}
             title={lang === 'zh' ? '重做 (Ctrl+Y)' : 'Redo (Ctrl+Y)'}
           >
@@ -505,6 +584,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Paragraph Style Select */}
           <select
             className="toolbar-select style-select"
+            aria-label={lang === 'zh' ? '段落樣式' : 'Paragraph Style'}
             value={currentStyle}
             onChange={(e) => onChangeStyle(e.target.value as ParagraphStyleName)}
             title={lang === 'zh' ? '段落樣式 (Word ∩ Google Docs)' : 'Paragraph Style'}
@@ -521,6 +601,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Dual-Script Safe Fonts Selects: CJK (Chinese) + Latin (English/ASCII) */}
           <select
             className="toolbar-select font-select font-select-cjk"
+            aria-label={lang === 'zh' ? '中文字型' : 'Chinese / CJK Font'}
             value={currentCjkFont}
             onChange={(e) => onChangeCjkFont(e.target.value as SafeFontName)}
             title={
@@ -547,6 +628,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
           <select
             className="toolbar-select font-select font-select-latin"
+            aria-label={lang === 'zh' ? '英文字型' : 'English / ASCII Font'}
             value={currentLatinFont}
             onChange={(e) => onChangeLatinFont(e.target.value as SafeFontName)}
             title={
@@ -574,6 +656,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Font Size Select */}
           <select
             className="toolbar-select size-select"
+            aria-label={lang === 'zh' ? '字級大小 (pt)' : 'Font Size (pt)'}
             value={currentFontSize}
             onChange={(e) => onChangeFontSize(Number(e.target.value))}
             title={lang === 'zh' ? '字級大小 (pt)' : 'Font Size (pt)'}
@@ -594,6 +677,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isBold ? 'active' : ''}`}
+          aria-pressed={isBold}
+          aria-label={lang === 'zh' ? '粗體 (Ctrl+B)' : 'Bold (Ctrl+B)'}
           onClick={() => onToggleFormat('bold')}
           title={lang === 'zh' ? '粗體 (Ctrl+B)' : 'Bold (Ctrl+B)'}
         >
@@ -602,6 +687,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isItalic ? 'active' : ''}`}
+          aria-pressed={isItalic}
+          aria-label={lang === 'zh' ? '斜體 (Ctrl+I)' : 'Italic (Ctrl+I)'}
           onClick={() => onToggleFormat('italic')}
           title={lang === 'zh' ? '斜體 (Ctrl+I)' : 'Italic (Ctrl+I)'}
         >
@@ -610,6 +697,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isUnderline ? 'active' : ''}`}
+          aria-pressed={isUnderline}
+          aria-label={lang === 'zh' ? '底線 (Ctrl+U)' : 'Underline (Ctrl+U)'}
           onClick={() => onToggleFormat('underline')}
           title={lang === 'zh' ? '底線 (Ctrl+U)' : 'Underline (Ctrl+U)'}
         >
@@ -618,6 +707,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isStrike ? 'active' : ''}`}
+          aria-pressed={isStrike}
+          aria-label={lang === 'zh' ? '刪除線' : 'Strikethrough'}
           onClick={() => onToggleFormat('strike')}
           title={lang === 'zh' ? '刪除線' : 'Strikethrough'}
         >
@@ -626,6 +717,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isSuperscript ? 'active' : ''}`}
+          aria-pressed={isSuperscript}
+          aria-label={lang === 'zh' ? '上標' : 'Superscript'}
           onClick={() => onToggleFormat('superscript')}
           title={lang === 'zh' ? '上標 (X²)' : 'Superscript (X²)'}
         >
@@ -634,6 +727,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isSubscript ? 'active' : ''}`}
+          aria-pressed={isSubscript}
+          aria-label={lang === 'zh' ? '下標' : 'Subscript'}
           onClick={() => onToggleFormat('subscript')}
           title={lang === 'zh' ? '下標 (X₂)' : 'Subscript (X₂)'}
         >
@@ -643,16 +738,34 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         {/* Text Color Picker */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.color = el;
+            }}
             type="button"
-            className="tool-btn color-btn"
-            onClick={() => toggleMenu('color')}
+            className={`tool-btn color-btn anchor-nav-color ${openMenu === 'color' ? 'active' : ''}`}
+            popoverTarget="nav-popover-color"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'color'}
+            aria-controls="nav-popover-color"
+            aria-label={lang === 'zh' ? '文字色彩' : 'Text Color'}
             title={lang === 'zh' ? '文字色彩' : 'Text Color'}
           >
             <span className="color-letter">A</span>
             <span className="color-bar" style={{ backgroundColor: currentColor }} />
           </button>
-          {openMenu === 'color' && (
-            <div className="dropdown-panel swatch-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.color = el;
+            }}
+            id="nav-popover-color"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '文字色彩選擇' : 'Text Color Picker'}
+            className="dropdown-panel swatch-panel popover-nav-color"
+            onToggle={handlePopoverToggle('color')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '文字色彩 (Text Color)' : 'Text Color'}
               </div>
@@ -661,26 +774,35 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <button
                     key={c.hex}
                     type="button"
+                    role="menuitem"
                     className={`swatch-btn ${currentColor.toUpperCase() === c.hex ? 'selected' : ''}`}
                     style={{ backgroundColor: c.hex }}
                     title={lang === 'zh' ? c.labelZh : c.labelEn}
+                    aria-label={lang === 'zh' ? c.labelZh : c.labelEn}
                     onClick={() => {
                       onChangeColor(c.hex);
-                      setOpenMenu(null);
+                      closeMenu('color');
                     }}
                   />
                 ))}
               </div>
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Highlight Color Picker */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.highlight = el;
+            }}
             type="button"
-            className="tool-btn color-btn"
-            onClick={() => toggleMenu('highlight')}
+            className={`tool-btn color-btn anchor-nav-highlight ${openMenu === 'highlight' ? 'active' : ''}`}
+            popoverTarget="nav-popover-highlight"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'highlight'}
+            aria-controls="nav-popover-highlight"
+            aria-label={lang === 'zh' ? '醒目提示底色' : 'Highlight Color'}
             title={lang === 'zh' ? '醒目提示底色 (Highlight)' : 'Highlight Color'}
           >
             <span className="color-letter">H</span>
@@ -689,8 +811,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               style={{ backgroundColor: currentHighlight || 'transparent', border: '1px solid #94a3b8' }}
             />
           </button>
-          {openMenu === 'highlight' && (
-            <div className="dropdown-panel swatch-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.highlight = el;
+            }}
+            id="nav-popover-highlight"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '醒目提示底色選擇' : 'Highlight Color Picker'}
+            className="dropdown-panel swatch-panel popover-nav-highlight"
+            onToggle={handlePopoverToggle('highlight')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '醒目提示螢光筆 (Highlight)' : 'Highlight Color'}
               </div>
@@ -699,28 +831,30 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <button
                     key={c.hex || `none-${i}`}
                     type="button"
+                    role="menuitem"
                     className={`swatch-btn ${currentHighlight === c.hex ? 'selected' : ''}`}
                     style={{
                       backgroundColor: c.hex || '#ffffff',
                       border: c.hex ? '1px solid rgba(0,0,0,0.15)' : '1px dashed #64748b',
                     }}
                     title={lang === 'zh' ? c.labelZh : c.labelEn}
+                    aria-label={lang === 'zh' ? c.labelZh : c.labelEn}
                     onClick={() => {
                       onChangeHighlight(c.hex);
-                      setOpenMenu(null);
+                      closeMenu('highlight');
                     }}
                   >
                     {!c.hex && <span className="no-color-slash">/</span>}
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+          </div>
         </div>
 
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '清除格式' : 'Clear Formatting'}
           onClick={onClearFormatting}
           title={lang === 'zh' ? '清除格式' : 'Clear Formatting'}
         >
@@ -733,6 +867,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentAlign === 'left' ? 'active' : ''}`}
+          aria-pressed={currentAlign === 'left'}
+          aria-label={lang === 'zh' ? '靠左對齊' : 'Align Left'}
           onClick={() => onChangeAlign('left')}
           title={lang === 'zh' ? '靠左對齊' : 'Align Left'}
         >
@@ -741,6 +877,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentAlign === 'center' ? 'active' : ''}`}
+          aria-pressed={currentAlign === 'center'}
+          aria-label={lang === 'zh' ? '置中對齊' : 'Align Center'}
           onClick={() => onChangeAlign('center')}
           title={lang === 'zh' ? '置中對齊' : 'Align Center'}
         >
@@ -749,6 +887,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentAlign === 'right' ? 'active' : ''}`}
+          aria-pressed={currentAlign === 'right'}
+          aria-label={lang === 'zh' ? '靠右對齊' : 'Align Right'}
           onClick={() => onChangeAlign('right')}
           title={lang === 'zh' ? '靠右對齊' : 'Align Right'}
         >
@@ -757,6 +897,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentAlign === 'justify' ? 'active' : ''}`}
+          aria-pressed={currentAlign === 'justify'}
+          aria-label={lang === 'zh' ? '左右對齊' : 'Justify'}
           onClick={() => onChangeAlign('justify')}
           title={lang === 'zh' ? '左右對齊 (Justify)' : 'Justify'}
         >
@@ -769,6 +911,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentListType === 'bullet' ? 'active' : ''}`}
+          aria-pressed={currentListType === 'bullet'}
+          aria-label={lang === 'zh' ? '項目符號清單' : 'Bulleted List'}
           onClick={() => onChangeListType(currentListType === 'bullet' ? 'none' : 'bullet')}
           title={lang === 'zh' ? '項目符號清單' : 'Bulleted List'}
         >
@@ -777,6 +921,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentListType === 'ordered' ? 'active' : ''}`}
+          aria-pressed={currentListType === 'ordered'}
+          aria-label={lang === 'zh' ? '編號清單' : 'Numbered List'}
           onClick={() => onChangeListType(currentListType === 'ordered' ? 'none' : 'ordered')}
           title={lang === 'zh' ? '編號清單' : 'Numbered List'}
         >
@@ -785,6 +931,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${currentListType === 'checklist' ? 'active' : ''}`}
+          aria-pressed={currentListType === 'checklist'}
+          aria-label={lang === 'zh' ? '待辦核取清單' : 'Checklist'}
           onClick={() => onChangeListType(currentListType === 'checklist' ? 'none' : 'checklist')}
           title={lang === 'zh' ? '待辦核取清單' : 'Checklist'}
         >
@@ -793,6 +941,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${isBlockquote ? 'active' : ''}`}
+          aria-pressed={isBlockquote}
+          aria-label={lang === 'zh' ? '引用段落區塊' : 'Blockquote'}
           onClick={onToggleBlockquote}
           title={lang === 'zh' ? '引用段落區塊' : 'Blockquote'}
         >
@@ -807,15 +957,33 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Insert Elements: Table, Callout/Code, Image, Symbols/Formula, TOC, HR, PageBreak */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.table = el;
+            }}
             type="button"
-            className={`tool-btn ${openMenu === 'table' ? 'active' : ''}`}
-            onClick={() => toggleMenu('table')}
+            className={`tool-btn anchor-nav-table ${openMenu === 'table' ? 'active' : ''}`}
+            popoverTarget="nav-popover-table"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'table'}
+            aria-controls="nav-popover-table"
+            aria-label={lang === 'zh' ? '插入原生表格' : 'Insert Table'}
             title={lang === 'zh' ? '插入原生表格' : 'Insert Table'}
           >
             <Table size={15} />
           </button>
-          {openMenu === 'table' && (
-            <div className="dropdown-panel table-grid-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.table = el;
+            }}
+            id="nav-popover-table"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '表格維度選擇' : 'Insert Table Grid'}
+            className="dropdown-panel table-grid-panel popover-nav-table"
+            onToggle={handlePopoverToggle('table')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh'
                   ? `插入表格 (${hoverTable.r} 列 × ${hoverTable.c} 欄)`
@@ -827,42 +995,62 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     <button
                       key={`${r}-${c}`}
                       type="button"
+                      role="menuitem"
+                      aria-label={lang === 'zh' ? `插入 ${r} 列 ${c} 欄表格` : `Insert ${r} by ${c} table`}
                       className={`table-picker-cell ${
                         r <= hoverTable.r && c <= hoverTable.c ? 'highlighted' : ''
                       }`}
                       onMouseEnter={() => setHoverTable({ r, c })}
                       onClick={() => {
                         onInsertTable(r, c);
-                        setOpenMenu(null);
+                        closeMenu('table');
                       }}
                     />
                   ))
                 )}
               </div>
-            </div>
-          )}
+          </div>
         </div>
 
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.callout = el;
+            }}
             type="button"
-            className={`tool-btn ${openMenu === 'callout' ? 'active' : ''}`}
-            onClick={() => toggleMenu('callout')}
+            className={`tool-btn anchor-nav-callout ${openMenu === 'callout' ? 'active' : ''}`}
+            popoverTarget="nav-popover-callout"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'callout'}
+            aria-controls="nav-popover-callout"
+            aria-label={lang === 'zh' ? '插入單格底色提示框 / 程式碼區塊' : 'Insert Shaded Callout / Code Block'}
             title={lang === 'zh' ? '插入單格底色提示框 / 程式碼區塊' : 'Insert Shaded Callout / Code Block'}
           >
             <Code2 size={15} />
           </button>
-          {openMenu === 'callout' && (
-            <div className="dropdown-panel callout-dropdown-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.callout = el;
+            }}
+            id="nav-popover-callout"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '提示框與程式碼區塊選單' : 'Callout and Code Block Menu'}
+            className="dropdown-panel callout-dropdown-panel popover-nav-callout"
+            onToggle={handlePopoverToggle('callout')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '單格底色提示框／程式碼區塊' : 'Shaded Callout / Code Block'}
               </div>
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertCallout('info');
-                  setOpenMenu(null);
+                  closeMenu('callout');
                 }}
               >
                 <Info size={15} className="callout-menu-icon info" />
@@ -870,10 +1058,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertCallout('warning');
-                  setOpenMenu(null);
+                  closeMenu('callout');
                 }}
               >
                 <AlertTriangle size={15} className="callout-menu-icon warning" />
@@ -881,10 +1070,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertCallout('success');
-                  setOpenMenu(null);
+                  closeMenu('callout');
                 }}
               >
                 <CheckCircle2 size={15} className="callout-menu-icon success" />
@@ -892,22 +1082,23 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertCallout('code');
-                  setOpenMenu(null);
+                  closeMenu('callout');
                 }}
               >
                 <FileCode2 size={15} className="callout-menu-icon code" />
                 <span>{lang === 'zh' ? '等寬程式碼區塊 (Courier New Code Box)' : 'Monospace Code Block'}</span>
               </button>
-            </div>
-          )}
+          </div>
         </div>
 
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '插入圖片' : 'Insert Image'}
           onClick={onInsertImage}
           title={lang === 'zh' ? '插入圖片 (自動正規化為 300 DPI PNG)' : 'Insert Image (Auto 300 DPI PNG)'}
         >
@@ -917,9 +1108,17 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         {/* Geometric Shapes Dropdown (14 Cross-Platform Safe Shapes) */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.shapes = el;
+            }}
             type="button"
-            className={`tool-btn ${openMenu === 'shapes' ? 'active' : ''}`}
-            onClick={() => toggleMenu('shapes')}
+            className={`tool-btn anchor-nav-shapes ${openMenu === 'shapes' ? 'active' : ''}`}
+            popoverTarget="nav-popover-shapes"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'shapes'}
+            aria-controls="nav-popover-shapes"
+            aria-label={lang === 'zh' ? '插入幾何圖形' : 'Insert Geometric Shapes'}
             title={
               lang === 'zh'
                 ? '插入幾何圖形（Word 與 Google Docs 雙平台交集原生向量）'
@@ -928,8 +1127,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             <Shapes size={15} />
           </button>
-          {openMenu === 'shapes' && (
-            <div className="dropdown-panel shapes-dropdown-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.shapes = el;
+            }}
+            id="nav-popover-shapes"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '幾何圖形選單' : 'Geometric Shapes Menu'}
+            className="dropdown-panel shapes-dropdown-panel popover-nav-shapes"
+            onToggle={handlePopoverToggle('shapes')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '基本與流程圖形（雙平台交集）' : 'Basic & Flowchart Shapes'}
               </div>
@@ -938,11 +1147,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <button
                     key={s.kind}
                     type="button"
+                    role="menuitem"
                     className="shape-grid-btn"
                     title={lang === 'zh' ? s.labelZh : s.labelEn}
                     onClick={() => {
                       onInsertDrawingShape(s.kind);
-                      setOpenMenu(null);
+                      closeMenu('shapes');
                     }}
                   >
                     <svg width="26" height="20" viewBox="0 0 26 20">
@@ -973,11 +1183,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <button
                     key={s.kind}
                     type="button"
+                    role="menuitem"
                     className="shape-grid-btn"
                     title={lang === 'zh' ? s.labelZh : s.labelEn}
                     onClick={() => {
                       onInsertDrawingShape(s.kind);
-                      setOpenMenu(null);
+                      closeMenu('shapes');
                     }}
                   >
                     <svg width="26" height="20" viewBox="0 0 26 20">
@@ -997,10 +1208,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               <div className="dropdown-divider" />
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertFlowchartTemplate();
-                  setOpenMenu(null);
+                  closeMenu('shapes');
                 }}
               >
                 <Workflow size={14} />
@@ -1008,25 +1220,33 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
                   onInsertBlankDrawingCanvas();
-                  setOpenMenu(null);
+                  closeMenu('shapes');
                 }}
               >
                 <LayoutGrid size={14} />
                 <span>{lang === 'zh' ? '新建空白繪圖畫布' : 'New Blank Drawing Canvas'}</span>
               </button>
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Connectors & Arrows Dropdown (4 Cross-Platform Line/Arrow Types) */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.connectors = el;
+            }}
             type="button"
-            className={`tool-btn ${openMenu === 'connectors' ? 'active' : ''}`}
-            onClick={() => toggleMenu('connectors')}
+            className={`tool-btn anchor-nav-connectors ${openMenu === 'connectors' ? 'active' : ''}`}
+            popoverTarget="nav-popover-connectors"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'connectors'}
+            aria-controls="nav-popover-connectors"
+            aria-label={lang === 'zh' ? '插入連結線與箭頭' : 'Insert Connectors and Arrows'}
             title={
               lang === 'zh'
                 ? '插入連結線／箭頭（支援 4 向磁吸自動跟隨與直角折線）'
@@ -1035,8 +1255,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             <MoveUpRight size={15} />
           </button>
-          {openMenu === 'connectors' && (
-            <div className="dropdown-panel connectors-dropdown-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.connectors = el;
+            }}
+            id="nav-popover-connectors"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '連結線與箭頭選單' : 'Connectors and Arrows Menu'}
+            className="dropdown-panel connectors-dropdown-panel popover-nav-connectors"
+            onToggle={handlePopoverToggle('connectors')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '連結線與箭頭（支援磁吸連線）' : 'Lines & Magnetic Connectors'}
               </div>
@@ -1044,10 +1274,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <button
                   key={cp.preset}
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
                     onInsertDrawingConnector(cp.preset);
-                    setOpenMenu(null);
+                    closeMenu('connectors');
                   }}
                 >
                   <svg width="24" height="14" viewBox="0 0 24 14" style={{ flexShrink: 0 }}>
@@ -1082,22 +1313,39 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <span>{lang === 'zh' ? cp.labelZh : cp.labelEn}</span>
                 </button>
               ))}
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Symbols & Formula Helper */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.symbol = el;
+            }}
             type="button"
-            className={`tool-btn ${openMenu === 'symbol' ? 'active' : ''}`}
-            onClick={() => toggleMenu('symbol')}
+            className={`tool-btn anchor-nav-symbol ${openMenu === 'symbol' ? 'active' : ''}`}
+            popoverTarget="nav-popover-symbol"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'symbol'}
+            aria-controls="nav-popover-symbol"
+            aria-label={lang === 'zh' ? '插入特殊符號與公式' : 'Insert Symbols and Formulas'}
             title={lang === 'zh' ? '插入商務特殊符號與科學公式' : 'Insert Symbols & Formulas'}
           >
             <Omega size={15} />
           </button>
-          {openMenu === 'symbol' && (
-            <div className="dropdown-panel symbol-dropdown-panel">
+          <div
+            ref={(el) => {
+              popoverRefs.current.symbol = el;
+            }}
+            id="nav-popover-symbol"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '特殊符號與公式選單' : 'Symbols and Formulas Menu'}
+            className="dropdown-panel symbol-dropdown-panel popover-nav-symbol"
+            onToggle={handlePopoverToggle('symbol')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               {SPECIAL_SYMBOL_GROUPS.map((grp) => (
                 <div key={grp.categoryEn} className="symbol-group-block">
                   <div className="dropdown-section-label">
@@ -1108,11 +1356,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                       <button
                         key={sym.char}
                         type="button"
+                        role="menuitem"
                         className="symbol-char-btn"
                         title={lang === 'zh' ? sym.nameZh : sym.nameEn}
+                        aria-label={lang === 'zh' ? sym.nameZh : sym.nameEn}
                         onClick={() => {
                           onInsertSymbolOrFormula(sym.char);
-                          setOpenMenu(null);
+                          closeMenu('symbol');
                         }}
                       >
                         {sym.char}
@@ -1121,7 +1371,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   </div>
                 </div>
               ))}
-              <div className="dropdown-sep" />
+              <div className="dropdown-sep" role="separator" />
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '雙平台相容科學／財務公式範本' : 'Cross-Platform Formula Templates'}
               </div>
@@ -1129,23 +1379,24 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <button
                   key={fp.expr}
                   type="button"
+                  role="menuitem"
                   className="dropdown-item formula-preset-item"
                   onClick={() => {
                     onInsertSymbolOrFormula(fp.expr);
-                    setOpenMenu(null);
+                    closeMenu('symbol');
                   }}
                 >
                   <span>{lang === 'zh' ? fp.labelZh : fp.labelEn}</span>
                   <code>{fp.expr}</code>
                 </button>
               ))}
-            </div>
-          )}
+          </div>
         </div>
 
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '插入自動文件目錄' : 'Insert Table of Contents'}
           onClick={onInsertToc}
           title={lang === 'zh' ? '插入自動文件目錄 (Table of Contents)' : 'Insert Table of Contents'}
         >
@@ -1154,6 +1405,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '插入水平分隔線' : 'Insert Horizontal Rule'}
           onClick={onInsertHr}
           title={lang === 'zh' ? '插入水平分隔線' : 'Insert Horizontal Rule'}
         >
@@ -1162,6 +1414,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '插入分頁符號 (Ctrl+Enter)' : 'Insert Page Break (Ctrl+Enter)'}
           onClick={onInsertPageBreak}
           title={lang === 'zh' ? '插入分頁符號 (Ctrl+Enter)' : 'Insert Page Break (Ctrl+Enter)'}
         >
@@ -1185,6 +1438,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '插入分節符號：下一頁' : 'Insert Section Break: Next Page'}
           onClick={onInsertSectionBreak}
           title={
             lang === 'zh'
@@ -1198,12 +1452,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <div className="toolbar-divider" />
 
         {/* Columns (1 / 2 / 3) & View Mode (Paged / Pageless) */}
-        <div className="pill-toggle-group" title={lang === 'zh' ? '多欄版面配置' : 'Multi-Column Layout'}>
+        <div
+          className="pill-toggle-group"
+          role="group"
+          aria-label={lang === 'zh' ? '多欄版面配置' : 'Multi-Column Layout'}
+          title={lang === 'zh' ? '多欄版面配置' : 'Multi-Column Layout'}
+        >
           <Columns size={14} className="pill-icon" />
           {([1, 2, 3] as const).map((colNum) => (
             <button
               key={colNum}
               type="button"
+              aria-pressed={pageSetup.columns === colNum}
               className={`pill-seg-btn ${pageSetup.columns === colNum ? 'active' : ''}`}
               onClick={() => onUpdatePageSetup({ columns: colNum })}
             >
@@ -1212,9 +1472,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           ))}
         </div>
 
-        <div className="pill-toggle-group" title={lang === 'zh' ? '頁面檢視模式切換' : 'Page View Mode'}>
+        <div
+          className="pill-toggle-group"
+          role="group"
+          aria-label={lang === 'zh' ? '頁面檢視模式切換' : 'Page View Mode'}
+          title={lang === 'zh' ? '頁面檢視模式切換' : 'Page View Mode'}
+        >
           <button
             type="button"
+            aria-pressed={pageSetup.viewMode === 'paged'}
             className={`pill-seg-btn ${pageSetup.viewMode === 'paged' ? 'active' : ''}`}
             onClick={() => onUpdatePageSetup({ viewMode: 'paged' })}
           >
@@ -1222,6 +1488,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </button>
           <button
             type="button"
+            aria-pressed={pageSetup.viewMode === 'pageless'}
             className={`pill-seg-btn ${pageSetup.viewMode === 'pageless' ? 'active' : ''}`}
             onClick={() => onUpdatePageSetup({ viewMode: 'pageless' })}
           >
@@ -1233,6 +1500,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <>
             <select
               className="toolbar-select paper-size-select"
+              aria-label={lang === 'zh' ? '紙張尺寸' : 'Paper Size'}
               value={pageSetup.paperSize}
               onChange={(e) => onUpdatePageSetup({ paperSize: e.target.value as PaperSizeName })}
               title={
@@ -1255,6 +1523,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               className={`tool-btn orient-quick-btn ${
                 activeSectionOrientation === 'landscape' ? 'active' : ''
               }`}
+              aria-pressed={activeSectionOrientation === 'landscape'}
+              aria-label={lang === 'zh' ? '切換目前節頁面方向' : 'Toggle active section orientation'}
               onClick={onToggleActiveSectionOrientation}
               title={
                 lang === 'zh'
@@ -1283,11 +1553,19 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         {/* Watermark Quick Selector Dropdown */}
         <div className="dropdown-anchor">
           <button
+            ref={(el) => {
+              triggerRefs.current.watermark = el;
+            }}
             type="button"
-            className={`tool-btn ${
+            className={`tool-btn anchor-nav-watermark ${
               openMenu === 'watermark' || currentWatermark.type !== 'none' ? 'active' : ''
             }`}
-            onClick={() => toggleMenu('watermark')}
+            popoverTarget="nav-popover-watermark"
+            popoverTargetAction="toggle"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'watermark'}
+            aria-controls="nav-popover-watermark"
+            aria-label={lang === 'zh' ? '頁面浮水印設定' : 'Page Watermark Settings'}
             title={
               lang === 'zh'
                 ? '頁面浮水印設定（支援文字浮水印與圖片浮水印）'
@@ -1298,17 +1576,29 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <ChevronDown size={11} />
           </button>
 
-          {openMenu === 'watermark' && (
-            <div className="dropdown-panel callout-dropdown-panel" style={{ minWidth: 235 }}>
+          <div
+            ref={(el) => {
+              popoverRefs.current.watermark = el;
+            }}
+            id="nav-popover-watermark"
+            popover="auto"
+            role="menu"
+            aria-label={lang === 'zh' ? '文件浮水印選單' : 'Document Watermark Menu'}
+            className="dropdown-panel callout-dropdown-panel popover-nav-watermark"
+            style={{ minWidth: 235 }}
+            onToggle={handlePopoverToggle('watermark')}
+            onMouseDown={(e) => e.preventDefault()}
+          >
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '文件浮水印 (Page Watermark)' : 'Document Watermark'}
               </div>
 
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
-                  setOpenMenu(null);
+                  closeMenu('watermark');
                   onUpdatePageSetup({
                     watermark: { ...currentWatermark, type: 'none' },
                   });
@@ -1318,7 +1608,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <span>{lang === 'zh' ? '無浮水印 (移除)' : 'No Watermark (Remove)'}</span>
               </button>
 
-              <div className="dropdown-sep" />
+              <div className="dropdown-sep" role="separator" />
               <div className="dropdown-section-label">
                 {lang === 'zh' ? '快速套用文字浮水印' : 'Quick Text Watermarks'}
               </div>
@@ -1333,9 +1623,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <button
                   key={preset.val}
                   type="button"
+                  role="menuitem"
                   className="dropdown-item"
                   onClick={() => {
-                    setOpenMenu(null);
+                    closeMenu('watermark');
                     onUpdatePageSetup({
                       watermark: {
                         ...currentWatermark,
@@ -1350,13 +1641,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
               ))}
 
-              <div className="dropdown-sep" />
+              <div className="dropdown-sep" role="separator" />
 
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
-                  setOpenMenu(null);
+                  closeMenu('watermark');
                   onPickWatermarkImage();
                 }}
               >
@@ -1370,9 +1662,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
               <button
                 type="button"
+                role="menuitem"
                 className="dropdown-item"
                 onClick={() => {
-                  setOpenMenu(null);
+                  closeMenu('watermark');
                   onOpenWatermarkInspector();
                 }}
               >
@@ -1383,13 +1676,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     : 'More Watermark Settings...'}
                 </span>
               </button>
-            </div>
-          )}
+          </div>
         </div>
 
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '尋找與取代 (Ctrl+F / Ctrl+H)' : 'Find & Replace (Ctrl+F / Ctrl+H)'}
           onClick={onToggleSearch}
           title={lang === 'zh' ? '尋找與取代 (Ctrl+F / Ctrl+H)' : 'Find & Replace (Ctrl+F / Ctrl+H)'}
         >
@@ -1403,6 +1696,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`auto-save-label ${autoSave ? 'active' : ''}`}
+          aria-pressed={autoSave}
           onClick={() => onToggleAutoSave()}
           title={
             lang === 'zh'
@@ -1426,6 +1720,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className="tool-btn"
+          aria-label={lang === 'zh' ? '切換深淺色主題' : 'Toggle Light/Dark Theme'}
           onClick={onToggleTheme}
           title={lang === 'zh' ? '切換深淺色主題' : 'Toggle Light/Dark Theme'}
         >
@@ -1435,6 +1730,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className="tool-btn"
+          aria-label="Switch Language (繁體中文 / English)"
           onClick={onToggleLang}
           title="Switch Language (繁體中文 / English)"
         >
@@ -1444,6 +1740,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <button
           type="button"
           className={`tool-btn ${inspectorOpen ? 'active' : ''}`}
+          aria-pressed={inspectorOpen}
+          aria-label={lang === 'zh' ? '切換右側屬性與相容性面板' : 'Toggle Right Inspector Panel'}
           onClick={onToggleInspector}
           title={lang === 'zh' ? '切換右側屬性與相容性面板' : 'Toggle Right Inspector Panel'}
         >

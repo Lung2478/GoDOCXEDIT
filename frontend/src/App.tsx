@@ -1967,7 +1967,7 @@ export const App: React.FC = () => {
     if (!activeTab) return;
     const orig = activeTab.doc.blocks.find((b) => b.id === blockId);
     if (!orig) return;
-    const cloned = JSON.parse(JSON.stringify(orig)) as DocBlock;
+    const cloned = structuredClone(orig);
     cloned.id = makeId(orig.type.slice(0, 3));
     insertBlockAfterCurrent(cloned, blockId);
   };
@@ -2763,11 +2763,13 @@ export const App: React.FC = () => {
                 <input
                   ref={findInputRef}
                   type="text"
+                  aria-label={lang === 'zh' ? '尋找文字' : 'Find in document'}
                   placeholder={lang === 'zh' ? '尋找文字 (Ctrl+F)...' : 'Find in document (Ctrl+F)...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       e.preventDefault();
                       handleNavigateMatch(e.shiftKey ? -1 : 1);
                     } else if (e.key === 'Escape') {
@@ -2824,11 +2826,13 @@ export const App: React.FC = () => {
                 <input
                   ref={replaceInputRef}
                   type="text"
+                  aria-label={lang === 'zh' ? '取代為' : 'Replace with'}
                   placeholder={lang === 'zh' ? '取代為 (Ctrl+H)...' : 'Replace with (Ctrl+H)...'}
                   value={replaceQuery}
                   onChange={(e) => setReplaceQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       e.preventDefault();
                       if (canReplace) {
                         handleReplaceCurrent();

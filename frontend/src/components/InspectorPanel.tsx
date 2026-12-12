@@ -239,9 +239,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   return (
     <aside className="right-inspector-panel">
-      <div className="inspector-header-tabs">
+      <div
+        className="inspector-header-tabs"
+        role="tablist"
+        aria-label={lang === 'zh' ? '屬性面板分頁' : 'Inspector Tabs'}
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'page'}
           className={`insp-tab-btn ${activeTab === 'page' ? 'active' : ''}`}
           onClick={() => setActiveTab('page')}
           title={lang === 'zh' ? '頁面、分欄與頁首頁尾設定' : 'Page, Columns & Header/Footer'}
@@ -251,6 +257,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'paragraph'}
           className={`insp-tab-btn ${activeTab === 'paragraph' ? 'active' : ''}`}
           onClick={() => setActiveTab('paragraph')}
           title={lang === 'zh' ? '段落行距與縮排微調' : 'Paragraph & Spacing'}
@@ -260,6 +268,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'element'}
           className={`insp-tab-btn ${activeTab === 'element' ? 'active' : ''}`}
           onClick={() => setActiveTab('element')}
           title={lang === 'zh' ? '表格、提示框與圖片屬性' : 'Table, Callout & Image'}
@@ -269,6 +279,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'compat'}
           className={`insp-tab-btn ${activeTab === 'compat' ? 'active' : ''}`}
           onClick={() => setActiveTab('compat')}
           title={lang === 'zh' ? '雙平台相容性診斷與重製助手' : 'Compatibility & Remake Assistant'}

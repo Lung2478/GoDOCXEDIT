@@ -202,7 +202,7 @@ function syncDomWithRuns(
 ): void {
   const safeRuns = runs && runs.length > 0 ? runs : [createDefaultRun('', fallbackStyle)];
   const totalText = safeRuns.map((r) => r.text).join('');
-  container.innerHTML = '';
+  container.replaceChildren();
 
   if (totalText.length === 0) {
     // Store default run metadata on the container so typing into an empty paragraph uses it
@@ -2419,13 +2419,18 @@ export const DocumentCanvasStage: React.FC<DocumentCanvasStageProps> = ({
                   : pageSetup.headerText;
               const isHeaderMultiline = Boolean(currentHeaderText && currentHeaderText.includes('\n'));
 
+              const isDeferredSheet =
+                pageSetup.viewMode === 'paged' &&
+                page.pageNumber > 1 &&
+                page.pageNumber !== activePage?.pageNumber;
+
               return (
                 <div
                   key={`page-sheet-${page.pageNumber}`}
                   id={`page-sheet-${page.pageNumber}`}
                   className={`document-paper-sheet ${
                     pageSetup.viewMode === 'pageless' ? 'pageless-sheet' : 'paged-sheet'
-                  } orient-${page.orientation}`}
+                  }${isDeferredSheet ? ' deferred-sheet' : ''} orient-${page.orientation}`}
                   style={
                     {
                       width: `${page.paperWidthPx}px`,
@@ -2435,6 +2440,8 @@ export const DocumentCanvasStage: React.FC<DocumentCanvasStageProps> = ({
                       paddingBottom: `${padBottomPx}px`,
                       paddingLeft: `${padLeftPx}px`,
                       paddingRight: `${padRightPx}px`,
+                      '--sheet-intrinsic-w': `${page.paperWidthPx}px`,
+                      '--sheet-intrinsic-h': `${page.paperHeightPx}px`,
                       '--print-page-w': `${pageWMm}mm`,
                       '--print-page-h': `${(pageHMm - 0.4).toFixed(1)}mm`,
                     } as React.CSSProperties

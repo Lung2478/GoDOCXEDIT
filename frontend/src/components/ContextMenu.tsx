@@ -113,10 +113,15 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       }}
     >
       {/* Top Tier: MS Office Floating Mini Formatting Toolbar */}
-      <div className="context-mini-toolbar">
+      <div
+        className="context-mini-toolbar"
+        role="toolbar"
+        aria-label={lang === 'zh' ? '快捷格式工具列' : 'Mini Formatting Toolbar'}
+      >
         <div className="mini-toolbar-row">
           <select
             className="mini-select font"
+            aria-label={lang === 'zh' ? '字型' : 'Font Family'}
             value={currentFont}
             onChange={(e) => onChangeFont(e.target.value as SafeFontName)}
           >
@@ -128,6 +133,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           </select>
           <select
             className="mini-select size"
+            aria-label={lang === 'zh' ? '字級' : 'Font Size'}
             value={currentFontSize}
             onChange={(e) => onChangeFontSize(Number(e.target.value))}
           >
@@ -140,6 +146,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${isBold ? 'active' : ''}`}
+            aria-pressed={isBold}
+            aria-label={lang === 'zh' ? '粗體' : 'Bold'}
             onClick={() => onToggleFormat('bold')}
             title="Bold"
           >
@@ -148,6 +156,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${isItalic ? 'active' : ''}`}
+            aria-pressed={isItalic}
+            aria-label={lang === 'zh' ? '斜體' : 'Italic'}
             onClick={() => onToggleFormat('italic')}
             title="Italic"
           >
@@ -156,6 +166,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${isUnderline ? 'active' : ''}`}
+            aria-pressed={isUnderline}
+            aria-label={lang === 'zh' ? '底線' : 'Underline'}
             onClick={() => onToggleFormat('underline')}
             title="Underline"
           >
@@ -167,6 +179,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${currentAlign === 'left' ? 'active' : ''}`}
+            aria-pressed={currentAlign === 'left'}
+            aria-label={lang === 'zh' ? '靠左對齊' : 'Align Left'}
+            title={lang === 'zh' ? '靠左對齊' : 'Align Left'}
             onClick={() => onChangeAlign('left')}
           >
             <AlignLeft size={13} />
@@ -174,6 +189,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${currentAlign === 'center' ? 'active' : ''}`}
+            aria-pressed={currentAlign === 'center'}
+            aria-label={lang === 'zh' ? '置中對齊' : 'Align Center'}
+            title={lang === 'zh' ? '置中對齊' : 'Align Center'}
             onClick={() => onChangeAlign('center')}
           >
             <AlignCenter size={13} />
@@ -181,6 +199,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${currentAlign === 'right' ? 'active' : ''}`}
+            aria-pressed={currentAlign === 'right'}
+            aria-label={lang === 'zh' ? '靠右對齊' : 'Align Right'}
+            title={lang === 'zh' ? '靠右對齊' : 'Align Right'}
             onClick={() => onChangeAlign('right')}
           >
             <AlignRight size={13} />
@@ -188,6 +209,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <button
             type="button"
             className={`mini-btn ${currentAlign === 'justify' ? 'active' : ''}`}
+            aria-pressed={currentAlign === 'justify'}
+            aria-label={lang === 'zh' ? '左右對齊' : 'Justify'}
+            title={lang === 'zh' ? '左右對齊' : 'Justify'}
             onClick={() => onChangeAlign('justify')}
           >
             <AlignJustify size={13} />
@@ -200,6 +224,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className="mini-color-dot"
               style={{ backgroundColor: c.hex }}
               title={lang === 'zh' ? c.labelZh : c.labelEn}
+              aria-label={lang === 'zh' ? c.labelZh : c.labelEn}
               onClick={() => onChangeColor(c.hex)}
             />
           ))}
@@ -211,6 +236,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className="mini-color-dot square"
               style={{ backgroundColor: hl.hex || 'transparent' }}
               title={lang === 'zh' ? hl.labelZh : hl.labelEn}
+              aria-label={lang === 'zh' ? hl.labelZh : hl.labelEn}
               onClick={() => onChangeHighlight(hl.hex)}
             />
           ))}
@@ -218,9 +244,14 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       </div>
 
       {/* Bottom Tier: Standard Context Action Menu */}
-      <div className="context-action-menu">
+      <div
+        className="context-action-menu"
+        role="menu"
+        aria-label={lang === 'zh' ? '區塊右鍵動作選單' : 'Block Context Actions'}
+      >
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onInsertParagraphBelow();
@@ -232,6 +263,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onInsertTable();
@@ -243,6 +275,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onInsertCallout('info');
@@ -254,6 +287,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onInsertPageBreak();
@@ -280,6 +314,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onInsertSectionBreak();
@@ -294,10 +329,11 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           </span>
         </button>
 
-        <div className="dropdown-sep" />
+        <div className="dropdown-sep" role="separator" />
 
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onDuplicateBlock();
@@ -309,6 +345,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onMoveBlock(-1);
@@ -320,6 +357,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item"
           onClick={() => {
             onMoveBlock(1);
@@ -331,6 +369,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         </button>
         <button
           type="button"
+          role="menuitem"
           className="ctx-menu-item danger"
           onClick={() => {
             onDeleteBlock();

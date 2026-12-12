@@ -4,11 +4,14 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
+
   --brand-primary: #0775BF;
   --brand-primary-hover: #065f9e;
   --brand-secondary: #2D71C7;
   --brand-highlight-text: #0775BF;
   --brand-pill-bg: rgba(7, 117, 191, 0.11);
+  --brand-highlight-bg: rgba(7, 117, 191, 0.11);
   --brand-border-focus: rgba(7, 117, 191, 0.45);
 
   --bg-shell: #F1F5F9;
@@ -18,6 +21,7 @@
   --bg-stage: #E2E8F0;
   --bg-paper: #FFFFFF;
   --bg-elevated: #FFFFFF;
+  --bg-hover: rgba(15, 23, 42, 0.05);
 
   --text-primary: #0F172A;
   --text-secondary: #475569;
@@ -27,16 +31,21 @@
   --border-subtle: #CBD5E1;
   --border-strong: #94A3B8;
   --logo-dark: #27272a;
+  --scrollbar-thumb: #64748B;
+  --scrollbar-track: #E2E8F0;
   --shadow-paper: 0 10px 30px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
   --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.18);
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+
   --brand-primary: #0775BF;
   --brand-primary-hover: #2D71C7;
   --brand-secondary: #2D71C7;
   --brand-highlight-text: #77C0F0;
   --brand-pill-bg: #16202e;
+  --brand-highlight-bg: #16202e;
   --brand-border-focus: rgba(119, 192, 240, 0.45);
 
   --bg-shell: #0B0F17;
@@ -46,15 +55,18 @@
   --bg-stage: #1E293B;
   --bg-paper: #FFFFFF;
   --bg-elevated: #1E293B;
+  --bg-hover: rgba(248, 250, 252, 0.08);
 
   --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
   --doc-ink: #1E293B;
 
   --border-subtle: #1E293B;
   --border-strong: #334155;
   --logo-dark: #3f3f46;
+  --scrollbar-thumb: #64748B;
+  --scrollbar-track: #0F172A;
   --shadow-paper: 0 14px 36px rgba(0, 0, 0, 0.45);
   --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
@@ -149,7 +161,7 @@ body,
 .auto-save-label.active {
   background-color: var(--brand-pill-bg);
   border-color: var(--brand-border-focus);
-  color: var(--brand-primary);
+  color: var(--brand-highlight-text);
 }
 
 .auto-save-label.active:hover {
@@ -429,17 +441,54 @@ body,
   display: inline-flex;
 }
 
+/* Native Popover API + CSS Anchor Positioning (Phase C) */
+.anchor-nav-file { anchor-name: --nav-anchor-file; }
+.anchor-nav-color { anchor-name: --nav-anchor-color; }
+.anchor-nav-highlight { anchor-name: --nav-anchor-highlight; }
+.anchor-nav-table { anchor-name: --nav-anchor-table; }
+.anchor-nav-callout { anchor-name: --nav-anchor-callout; }
+.anchor-nav-shapes { anchor-name: --nav-anchor-shapes; }
+.anchor-nav-connectors { anchor-name: --nav-anchor-connectors; }
+.anchor-nav-symbol { anchor-name: --nav-anchor-symbol; }
+.anchor-nav-watermark { anchor-name: --nav-anchor-watermark; }
+.anchor-status-zoom { anchor-name: --status-anchor-zoom; }
+
+.popover-nav-file { position-anchor: --nav-anchor-file; }
+.popover-nav-color { position-anchor: --nav-anchor-color; }
+.popover-nav-highlight { position-anchor: --nav-anchor-highlight; }
+.popover-nav-table { position-anchor: --nav-anchor-table; }
+.popover-nav-callout { position-anchor: --nav-anchor-callout; }
+.popover-nav-shapes { position-anchor: --nav-anchor-shapes; }
+.popover-nav-connectors { position-anchor: --nav-anchor-connectors; }
+.popover-nav-symbol { position-anchor: --nav-anchor-symbol; }
+.popover-nav-watermark { position-anchor: --nav-anchor-watermark; }
+
 .dropdown-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  position: fixed;
+  inset: auto;
+  margin: 0;
   min-width: 240px;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   box-shadow: var(--shadow-popover);
   padding: 6px;
-  z-index: 90;
+  color: var(--text-primary);
+  position-area: block-end span-inline-end;
+  margin-top: 6px;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+
+.dropdown-panel[popover]:not(:popover-open) {
+  display: none;
+}
+
+@starting-style {
+  .dropdown-panel[popover]:popover-open {
+    opacity: 0;
+  }
 }
 
 .file-dropdown-panel {
@@ -961,7 +1010,7 @@ body,
 
 .find-nav-btn:hover:not(:disabled) {
   border-color: var(--brand-primary);
-  color: var(--brand-primary);
+  color: var(--brand-highlight-text);
 }
 
 .find-nav-btn:disabled {
@@ -990,7 +1039,7 @@ body,
 
 .find-action-btn.secondary:hover:not(:disabled) {
   border-color: var(--brand-primary);
-  color: var(--brand-primary);
+  color: var(--brand-highlight-text);
 }
 
 .find-action-btn:disabled {
@@ -1391,8 +1440,8 @@ body,
 
 .status-ruler-toggle-btn.active {
   background-color: var(--brand-pill-bg);
-  color: var(--brand-primary);
-  border-color: rgba(7, 117, 191, 0.25);
+  color: var(--brand-highlight-text);
+  border-color: var(--brand-border-focus);
   font-weight: 600;
 }
 
@@ -1404,6 +1453,7 @@ body,
 .canvas-stage-viewport {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 18px 24px 60px;
   display: flex;
   justify-content: center;
@@ -1507,6 +1557,11 @@ body,
 
 .document-paper-sheet.paged-sheet {
   overflow: hidden;
+}
+
+.document-paper-sheet.paged-sheet.deferred-sheet {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--sheet-intrinsic-w, 794px) auto var(--sheet-intrinsic-h, 1123px);
 }
 
 .document-paper-sheet.pageless-sheet {
@@ -2618,17 +2673,37 @@ body,
 }
 
 .zoom-preset-popover {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
+  position: fixed;
+  inset: auto;
+  margin: 0;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 4px;
   box-shadow: var(--shadow-popover);
-  display: flex;
+  color: var(--text-primary);
   flex-direction: column;
   gap: 2px;
+  position-anchor: --status-anchor-zoom;
+  position-area: block-start span-inline-start;
+  margin-bottom: 6px;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+
+.zoom-preset-popover[popover]:popover-open {
+  display: flex;
+}
+
+.zoom-preset-popover[popover]:not(:popover-open) {
+  display: none;
+}
+
+@starting-style {
+  .zoom-preset-popover[popover]:popover-open {
+    opacity: 0;
+  }
 }
 
 .zoom-preset-item {
@@ -2798,6 +2873,88 @@ body,
 }
 
 /* ==========================================================================
+   Modern Accessibility, Scrollbars & Reduced Motion (Phase A)
+   ========================================================================== */
+
+.canvas-stage-viewport,
+.outline-list,
+.file-tree-list,
+.inspector-scroll-body,
+.symbol-dropdown-panel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .canvas-stage-viewport,
+  .outline-list,
+  .file-tree-list,
+  .inspector-scroll-body,
+  .symbol-dropdown-panel {
+    scrollbar-width: auto;
+  }
+
+  .canvas-stage-viewport::-webkit-scrollbar,
+  .outline-list::-webkit-scrollbar,
+  .file-tree-list::-webkit-scrollbar,
+  .inspector-scroll-body::-webkit-scrollbar,
+  .symbol-dropdown-panel::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .canvas-stage-viewport::-webkit-scrollbar-thumb,
+  .outline-list::-webkit-scrollbar-thumb,
+  .file-tree-list::-webkit-scrollbar-thumb,
+  .inspector-scroll-body::-webkit-scrollbar-thumb,
+  .symbol-dropdown-panel::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .canvas-stage-viewport::-webkit-scrollbar-track,
+  .outline-list::-webkit-scrollbar-track,
+  .file-tree-list::-webkit-scrollbar-track,
+  .inspector-scroll-body::-webkit-scrollbar-track,
+  .symbol-dropdown-panel::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Keyboard-only focus rings for chrome UI controls (never interferes with mouse clicks or paper editing) */
+.top-navbar button:focus-visible,
+.top-navbar select:focus-visible,
+.left-sidebar button:focus-visible,
+.right-inspector-panel button:focus-visible,
+.right-inspector-panel select:focus-visible,
+.right-inspector-panel input:focus-visible,
+.document-tab-bar button:focus-visible,
+.bottom-status-bar button:focus-visible,
+.bottom-status-bar input:focus-visible,
+.find-replace-bar button:focus-visible,
+.dropdown-panel button:focus-visible,
+.zoom-preset-popover button:focus-visible,
+.ms-office-context-wrapper button:focus-visible {
+  outline: 2px solid var(--brand-highlight-text);
+  outline-offset: 1px;
+}
+
+.find-input-group:focus-within {
+  box-shadow: 0 0 0 2px var(--brand-border-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
    Print / Export PDF Media Query
    ========================================================================== */
 
@@ -2825,6 +2982,7 @@ body,
   .header-meta-pill,
   .doc-page-break-band,
   .doc-section-break-band,
+  [popover],
   .no-print {
     display: none !important;
   }
@@ -2854,6 +3012,8 @@ body,
   }
 
   .document-paper-sheet.paged-sheet {
+    content-visibility: visible !important;
+    contain-intrinsic-size: none !important;
     width: var(--print-page-w, 100%) !important;
     height: var(--print-page-h, auto) !important;
     min-height: var(--print-page-h, 0) !important;

@@ -276,7 +276,7 @@ export function createImageBlock(dataUrl: string, widthPx = 420, heightPx = 260,
 }
 
 export function cloneDocumentModel(doc: DocumentModel): DocumentModel {
-  return JSON.parse(JSON.stringify(doc)) as DocumentModel;
+  return structuredClone(doc);
 }
 
 export function getBlockPlainText(block: DocBlock): string {

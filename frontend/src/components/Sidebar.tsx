@@ -66,6 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               className="tree-node-btn dir-node"
+              aria-expanded={isOpen}
               style={{ paddingLeft: `${10 + depth * 14}px` }}
               onClick={() => toggleDir(node.path)}
             >
@@ -104,9 +105,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="left-sidebar">
       {/* 38px Header aligned horizontally with right Document TabBar */}
-      <div className="sidebar-header-tabs">
+      <div
+        className="sidebar-header-tabs"
+        role="tablist"
+        aria-label={lang === 'zh' ? '側邊欄切換' : 'Sidebar Views'}
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'outline'}
           className={`sidebar-tab-btn ${activeTab === 'outline' ? 'active' : ''}`}
           onClick={() => setActiveTab('outline')}
         >
@@ -115,6 +122,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'files'}
           className={`sidebar-tab-btn ${activeTab === 'files' ? 'active' : ''}`}
           onClick={() => setActiveTab('files')}
         >
@@ -169,6 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="mini-icon-btn"
                 onClick={onSelectFolder}
                 title={lang === 'zh' ? '切換資料夾' : 'Change Folder'}
+                aria-label={lang === 'zh' ? '切換資料夾' : 'Change Folder'}
               >
                 <FolderOpen size={13} />
               </button>
@@ -177,6 +187,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="mini-icon-btn"
                 onClick={onRefreshFolder}
                 title={lang === 'zh' ? '重新整理檔案樹' : 'Refresh Folder Tree'}
+                aria-label={lang === 'zh' ? '重新整理檔案樹' : 'Refresh Folder Tree'}
               >
                 <RefreshCw size={13} />
               </button>
