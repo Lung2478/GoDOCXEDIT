@@ -71,15 +71,19 @@ Start-Process -FilePath .\GoDOCXEDIT.exe -ArgumentList 'bind-slots','.\template.
 
 ## 三、 授權條款 (License)
 
-本發佈套件與公開 AI 介面採用 **[Apache License 2.0](./LICENSE)** 授權釋出，詳細版權與商標聲明見 [`NOTICE`](./NOTICE)，內嵌之第三方元件致謝清單見 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
+**個人與企業皆可免費使用與再散布本軟體執行檔及公開介面套件，無需付費或申請商業授權。**
+
+* **授權方式**：本軟體發行檔（`GoDOCXEDIT.exe`）、說明手冊與 `interfaces/` AI 介面套件依 **[Apache License 2.0](./LICENSE)** 條款釋出（原始碼保留於私有開發倉，不在本倉庫公開）。
+* **再散布時必留檔案**：請一併保留 [`LICENSE`](./LICENSE)、[`NOTICE`](./NOTICE) 與第三方元件致謝清單 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
+* **商標與免責**：`GoDOCXEDIT` 與 `GoXEDIT` 名稱及標誌歸原作者保留（詳見 [`NOTICE`](./NOTICE)）；本軟體依 Apache-2.0 條款按現狀（AS IS）提供，批次處理或自動更新文件前請先備份原檔。
 
 ---
 
 ## English Overview
 
-Single-file, 100% offline OpenXML `.docx` editor with built-in CLI & MCP server (`GoDOCXEDIT.exe`, Apache License 2.0) — zero Office install, zero macros, zero cloud, with deterministic in-place template slot binding (`bind-slots`) and optional Microsoft Word and Google Docs intersection checks (`--profile mainstream | strict-intersection`).
+Single-file, 100% offline OpenXML `.docx` editor with a built-in CLI and MCP server (`GoDOCXEDIT.exe`, `v2.1.0`) — no Office install, no macros, and no cloud upload. It supports deterministic in-place template slot binding (`bind-slots`) and optional Microsoft Word and Google Docs intersection checks (`--profile mainstream | strict-intersection`).
 
 * **Download Latest Portable Executable**: [GitHub Releases](https://github.com/Lung2478/GoDOCXEDIT/releases/latest)
 * **Quick Start Manuals**: [Traditional Chinese](./Quick_Start_Manual_zh-TW.md) | [English](./Quick_Start_Manual_en.md)
 * **AI Automation Interface, Skill & Built-in MCP Config**: [`interfaces/AI_INTERFACE.md`](./interfaces/AI_INTERFACE.md) | [`interfaces/skills/godocxedit-operator/SKILL.md`](./interfaces/skills/godocxedit-operator/SKILL.md) | [`interfaces/mcp/mcp_config_example.json`](./interfaces/mcp/mcp_config_example.json)
-* **License**: [Apache License 2.0](./LICENSE) | [`NOTICE`](./NOTICE) | [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)
+* **License**: Distributed as a portable binary and public AI interface bundle under **[Apache License 2.0](./LICENSE)** (free for personal and commercial use and redistribution, provided AS IS; source code is maintained privately). Retain [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt) when redistributing.

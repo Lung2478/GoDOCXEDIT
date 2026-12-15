@@ -1,8 +1,8 @@
 # GoDOCXEDIT AI 自動化介面規格書（Built-in MCP ＋ Headless CLI）
 # GoDOCXEDIT AI Interface Specification (Built-in MCP & Headless CLI)
 
-> **適用版本**：`GoDOCXEDIT v2.1.0+`（契約版號 `contractVersion: "1.5"`）  
-> **授權條款**：`Apache License 2.0`  
+> **適用版本**：`GoDOCXEDIT v2.1.0`（契約版號 `contractVersion: "1.5"`）  
+> **授權條款**：`Apache License 2.0`（發佈單一執行檔與本 `interfaces/` 套件；個人與企業皆可免費使用與再散布，原始碼保留於私有開發倉）  
 > **設計原則**：100% 離線單一執行檔、內建零依賴 `stdio` MCP Server（免裝 Python）、雙階段檔案指紋防覆寫鎖、4 KB MCP 出口外溢保護、原地 XML 槽位填值與標準 UTF-8 JSON 輸出。
 
 ---

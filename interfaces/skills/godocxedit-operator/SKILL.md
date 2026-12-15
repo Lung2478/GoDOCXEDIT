@@ -40,4 +40,4 @@ Use this skill whenever the user asks you to inspect, check, populate `.docx` te
 
 ## 4. Reference & License
 - Full CLI / MCP schemas and 15 `SAFE_FONTS`: `interfaces/AI_INTERFACE.md`.
-- Licensed under **Apache License 2.0** (`LICENSE`, `NOTICE`).
+- Portable binary and public `interfaces/` kit are licensed under **Apache License 2.0** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.txt`); source code is maintained privately.

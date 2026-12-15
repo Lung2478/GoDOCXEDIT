@@ -24,7 +24,7 @@
 
 In modern business collaboration, legal contract reviews, executive proposals, and technical documentation, a single `.docx` file routinely moves back and forth between desktop **Microsoft Word** and cloud-based **Google Docs**. Traditional word processors often mix single-vendor local fonts, leave East Asian and Western font slots mismatched, or rely on proprietary floating effects—causing unexpected font substitution, broken table alignments, and shifted page counts the moment a recipient opens the file on the other platform.
 
-As part of the **GoXEDIT** open-source (Apache License 2.0) offline desktop productivity family (alongside `GoMDEDIT` for Markdown, `GoSLIDEEDIT` for presentations, and `GoSHEETSEDIT` for spreadsheets), **GoDOCXEDIT** is engineered around the **Mutual Intersection** of Microsoft Word and Google Docs:
+As part of the **GoXEDIT** offline desktop productivity family (alongside `GoMDEDIT` for Markdown, `GoSLIDEEDIT` for presentations, and `GoSHEETSEDIT` for spreadsheets), **GoDOCXEDIT** distributes its portable executable and public AI interface kit under **Apache License 2.0** (free for personal and commercial use; source code is maintained privately) and is engineered around the **Mutual Intersection** of Microsoft Word and Google Docs:
 
 | Signature Selling Point | Business Pain Point Solved | Practical Value Delivered |
 | :--- | :--- | :--- |
